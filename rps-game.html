@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Камень Ножницы Бумага</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--tg-theme-bg-color, #ffffff);
+            color: var(--tg-theme-text-color, #000000);
+            min-height: 100vh;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .user-info {
+            background: var(--tg-theme-secondary-bg-color, #f0f0f0);
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: var(--tg-theme-button-color, #3390ec);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .user-details {
+            flex: 1;
+        }
+
+        .username {
+            font-weight: 600;
+            font-size: 16px;
+        }
+
+        .stats {
+            font-size: 14px;
+            color: var(--tg-theme-hint-color, #999);
+            margin-top: 4px;
+        }
+
+        .game-section {
+            background: var(--tg-theme-secondary-bg-color, #f0f0f0);
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+
+        .game-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .game-modes {
+            display: grid;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .mode-btn {
+            background: var(--tg-theme-button-color, #3390ec);
+            color: var(--tg-theme-button-text-color, #ffffff);
+            border: none;
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        .mode-btn:active {
+            opacity: 0.8;
+        }
+
+        .mode-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .choices {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .choice-btn {
+            background: white;
+            border: 2px solid var(--tg-theme-button-color, #3390ec);
+            border-radius: 12px;
+            padding: 20px 10px;
+            font-size: 40px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .choice-btn:active {
+            transform: scale(0.95);
+            background: var(--tg-theme-button-color, #3390ec);
+        }
+
+        .choice-label {
+            font-size: 12px;
+            color: var(--tg-theme-text-color, #000);
+        }
+
+        .waiting {
+            text-align: center;
+            padding: 20px;
+            color: var(--tg-theme-hint-color, #999);
+        }
+
+        .result {
+            text-align: center;
+            padding: 20px;
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .result.win {
+            color: #4caf50;
+        }
+
+        .result.lose {
+            color: #f44336;
+        }
+
+        .result.draw {
+            color: #ff9800;
+        }
+
+        .match-info {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+        }
+
+        .opponent {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .opponent-avatar {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: var(--tg-theme-hint-color, #999);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 14px;
+        }
+
+        .online-players {
+            background: var(--tg-theme-secondary-bg-color, #f0f0f0);
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+
+        .online-count {
+            text-align: center;
+            color: var(--tg-theme-hint-color, #999);
+            margin-bottom: 10px;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .loader {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .countdown {
+            font-size: 48px;
+            text-align: center;
+            margin: 20px 0;
+            font-weight: bold;
+            color: var(--tg-theme-button-color, #3390ec);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>✊✋✌️ Камень Ножницы Бумага</h1>
+        </div>
+
+        <div class="user-info" id="userInfo">
+            <div class="avatar" id="userAvatar">?</div>
+            <div class="user-details">
+                <div class="username" id="username">Загрузка...</div>
+                <div class="stats">Побед: <span id="wins">0</span> | Поражений: <span id="losses">0</span> | Ничьих: <span id="draws">0</span></div>
+            </div>
+        </div>
+
+        <div class="game-section">
+            <div id="menuScreen">
+                <div class="game-title">Выберите режим игры</div>
+                <div class="game-modes">
+                    <button class="mode-btn" onclick="startGame('random')">
+                        🎲 Случайный соперник
+                    </button>
+                    <button class="mode-btn" onclick="startGame('bot')">
+                        🤖 Играть с ботом
+                    </button>
+                </div>
+                <div class="online-players">
+                    <div class="online-count">Игроков онлайн: <span id="onlineCount">1</span></div>
+                </div>
+            </div>
+
+            <div id="gameScreen" class="hidden">
+                <div id="waitingScreen" class="waiting">
+                    <div class="loader"></div>
+                    <p style="margin-top: 15px;">Поиск соперника...</p>
+                </div>
+
+                <div id="playScreen" class="hidden">
+                    <div class="match-info">
+                        <div class="opponent">
+                            <div class="opponent-avatar" id="opponentAvatar">?</div>
+                            <span id="opponentName">Соперник</span>
+                        </div>
+                        <div class="countdown" id="countdown"></div>
+                    </div>
+                    
+                    <div class="choices">
+                        <button class="choice-btn" onclick="makeChoice('rock')">
+                            ✊
+                            <span class="choice-label">Камень</span>
+                        </button>
+                        <button class="choice-btn" onclick="makeChoice('paper')">
+                            ✋
+                            <span class="choice-label">Бумага</span>
+                        </button>
+                        <button class="choice-btn" onclick="makeChoice('scissors')">
+                            ✌️
+                            <span class="choice-label">Ножницы</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="resultScreen" class="hidden">
+                    <div class="result" id="resultText"></div>
+                    <div class="match-info" id="resultDetails"></div>
+                    <button class="mode-btn" onclick="backToMenu()">Вернуться в меню</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Инициализация Telegram Web App
+        const tg = window.Telegram.WebApp;
+        tg.ready();
+        tg.expand();
+
+        // Установка цветовой темы
+        document.body.style.backgroundColor = tg.backgroundColor || '#ffffff';
+
+        // Игровое состояние
+        let gameState = {
+            user: null,
+            currentMatch: null,
+            mode: null,
+            stats: {
+                wins: 0,
+                losses: 0,
+                draws: 0
+            }
+        };
+
+        // Инициализация пользователя
+        function initUser() {
+            const user = tg.initDataUnsafe?.user;
+            
+            if (user) {
+                gameState.user = {
+                    id: user.id,
+                    firstName: user.first_name,
+                    lastName: user.last_name || '',
+                    username: user.username || '',
+                    photoUrl: user.photo_url || null
+                };
+            } else {
+                // Для тестирования без Telegram
+                gameState.user = {
+                    id: Math.floor(Math.random() * 1000000),
+                    firstName: 'Тестовый',
+                    lastName: 'Игрок',
+                    username: 'testplayer',
+                    photoUrl: null
+                };
+            }
+
+            // Загрузка статистики из localStorage
+            const savedStats = localStorage.getItem('rps_stats');
+            if (savedStats) {
+                gameState.stats = JSON.parse(savedStats);
+            }
+
+            updateUserInfo();
+        }
+
+        function updateUserInfo() {
+            const { firstName, lastName, username } = gameState.user;
+            const fullName = `${firstName} ${lastName}`.trim();
+            
+            document.getElementById('username').textContent = fullName || username || 'Игрок';
+            document.getElementById('userAvatar').textContent = firstName ? firstName[0].toUpperCase() : '?';
+            
+            document.getElementById('wins').textContent = gameState.stats.wins;
+            document.getElementById('losses').textContent = gameState.stats.losses;
+            document.getElementById('draws').textContent = gameState.stats.draws;
+        }
+
+        function saveStats() {
+            localStorage.setItem('rps_stats', JSON.stringify(gameState.stats));
+            updateUserInfo();
+        }
+
+        // Симуляция онлайн игроков
+        function updateOnlineCount() {
+            const count = Math.floor(Math.random() * 50) + 10;
+            document.getElementById('onlineCount').textContent = count;
+        }
+
+        // Запуск игры
+        function startGame(mode) {
+            gameState.mode = mode;
+            showScreen('gameScreen');
+            
+            if (mode === 'bot') {
+                setTimeout(() => {
+                    startMatch({
+                        id: 'bot',
+                        name: '🤖 Бот',
+                        avatar: '🤖'
+                    });
+                }, 500);
+            } else {
+                // Симуляция поиска соперника
+                setTimeout(() => {
+                    const randomNames = ['Александр', 'Мария', 'Дмитрий', 'Анна', 'Сергей', 'Елена'];
+                    const randomName = randomNames[Math.floor(Math.random() * randomNames.length)];
+                    startMatch({
+                        id: Math.floor(Math.random() * 1000000),
+                        name: randomName,
+                        avatar: randomName[0]
+                    });
+                }, 2000);
+            }
+        }
+
+        function startMatch(opponent) {
+            gameState.currentMatch = {
+                opponent: opponent,
+                playerChoice: null,
+                opponentChoice: null,
+                timeLeft: 10
+            };
+
+            document.getElementById('waitingScreen').classList.add('hidden');
+            document.getElementById('playScreen').classList.remove('hidden');
+            document.getElementById('opponentName').textContent = opponent.name;
+            document.getElementById('opponentAvatar').textContent = opponent.avatar;
+
+            startCountdown();
+        }
+
+        function startCountdown() {
+            const countdownEl = document.getElementById('countdown');
+            
+            const timer = setInterval(() => {
+                countdownEl.textContent = gameState.currentMatch.timeLeft;
+                gameState.currentMatch.timeLeft--;
+
+                if (gameState.currentMatch.timeLeft < 0) {
+                    clearInterval(timer);
+                    if (!gameState.currentMatch.playerChoice) {
+                        makeChoice('rock'); // Автоматический выбор если время вышло
+                    }
+                }
+            }, 1000);
+        }
+
+        function makeChoice(choice) {
+            if (gameState.currentMatch.playerChoice) return;
+            
+            gameState.currentMatch.playerChoice = choice;
+            
+            // Генерация выбора соперника
+            const choices = ['rock', 'paper', 'scissors'];
+            if (gameState.mode === 'bot') {
+                gameState.currentMatch.opponentChoice = choices[Math.floor(Math.random() * 3)];
+            } else {
+                // Симуляция выбора онлайн игрока
+                gameState.currentMatch.opponentChoice = choices[Math.floor(Math.random() * 3)];
+            }
+
+            showResult();
+        }
+
+        function showResult() {
+            const { playerChoice, opponentChoice } = gameState.currentMatch;
+            
+            document.getElementById('playScreen').classList.add('hidden');
+            document.getElementById('resultScreen').classList.remove('hidden');
+
+            const result = determineWinner(playerChoice, opponentChoice);
+            const resultEl = document.getElementById('resultText');
+            const detailsEl = document.getElementById('resultDetails');
+
+            const choiceEmoji = {
+                rock: '✊',
+                paper: '✋',
+                scissors: '✌️'
+            };
+
+            const choiceName = {
+                rock: 'Камень',
+                paper: 'Бумага',
+                scissors: 'Ножницы'
+            };
+
+            detailsEl.innerHTML = `
+                <div style="display: flex; justify-content: space-around; margin: 20px 0; font-size: 48px;">
+                    <div style="text-align: center;">
+                        <div>${choiceEmoji[playerChoice]}</div>
+                        <div style="font-size: 14px; margin-top: 8px;">Вы</div>
+                    </div>
+                    <div style="display: flex; align-items: center; font-size: 24px;">VS</div>
+                    <div style="text-align: center;">
+                        <div>${choiceEmoji[opponentChoice]}</div>
+                        <div style="font-size: 14px; margin-top: 8px;">${gameState.currentMatch.opponent.name}</div>
+                    </div>
+                </div>
+            `;
+
+            if (result === 'win') {
+                resultEl.textContent = '🎉 Победа!';
+                resultEl.className = 'result win';
+                gameState.stats.wins++;
+                tg.HapticFeedback.notificationOccurred('success');
+            } else if (result === 'lose') {
+                resultEl.textContent = '😔 Поражение';
+                resultEl.className = 'result lose';
+                gameState.stats.losses++;
+                tg.HapticFeedback.notificationOccurred('error');
+            } else {
+                resultEl.textContent = '🤝 Ничья';
+                resultEl.className = 'result draw';
+                gameState.stats.draws++;
+                tg.HapticFeedback.notificationOccurred('warning');
+            }
+
+            saveStats();
+        }
+
+        function determineWinner(player, opponent) {
+            if (player === opponent) return 'draw';
+            
+            const wins = {
+                rock: 'scissors',
+                paper: 'rock',
+                scissors: 'paper'
+            };
+
+            return wins[player] === opponent ? 'win' : 'lose';
+        }
+
+        function backToMenu() {
+            showScreen('menuScreen');
+            gameState.currentMatch = null;
+        }
+
+        function showScreen(screenId) {
+            document.getElementById('menuScreen').classList.add('hidden');
+            document.getElementById('gameScreen').classList.add('hidden');
+            
+            document.getElementById(screenId).classList.remove('hidden');
+            
+            if (screenId === 'gameScreen') {
+                document.getElementById('waitingScreen').classList.remove('hidden');
+                document.getElementById('playScreen').classList.add('hidden');
+                document.getElementById('resultScreen').classList.add('hidden');
+            }
+        }
+
+        // Инициализация при загрузке
+        window.addEventListener('load', () => {
+            initUser();
+            updateOnlineCount();
+            setInterval(updateOnlineCount, 30000);
+        });
+    </script>
+</body>
+</html>
